@@ -37,8 +37,18 @@ def get_page_other(url):
     tree = etree.HTML(r.content)
     title = tree.xpath('//div[@class="box-video"]/div[@class="yk-row"]/div/div/ul[@class="info-list"]/li[1]/a/text()')
     hits = tree.xpath('//div[@class="box-video"]/div[@class="yk-row"]/div/div/ul[@class="info-list"]/li[last()]/text()')
-    update = ""
+    update = [""]*len(title)
     return title, hits, update
+
+
+def yield_page(category, other, key):
+    if key in other:
+        url_week = 'http://list.youku.com/category/show/c_%s_s_1_d_2_p_%d.html?spm=a2h1n.8251845.0.0'
+        url_day = 'http://list.youku.com/category/show/c_%s_s_1_d_1_p_%d.html?spm=a2h1n.8251845.0.0'
+    else:
+        url_week = 'http://list.youku.com/category/video/c_%s_d_2_s_1_p_%d.html?spm=aa2h1n.8251846.0.0'
+        url_day = 'http://list.youku.com/category/video/c_%s_d_1_s_1_p_%d.html?spm=aa2h1n.8251846.0.0'
+    return url_week, url_day
 
 
 def main():
@@ -50,29 +60,24 @@ def main():
         u'网剧': '172', u'拍客': '174', u'创意视频': '175', u'自拍': '176', u'广告': '102',
         u'VR': 'vr'
     }
-
-    s1d1 = {u'剧集', u'综艺', u'电影', u'动漫', u'少儿', u'音乐', u'教育', u'纪实', u'体育', u'VR'}
+    other = {u'剧集', u'综艺', u'电影', u'动漫', u'少儿', u'教育', u'纪实', u'体育', u'VR'}
     get_date = time.strftime('%Y%m%d', time.localtime(time.time()))
     for key in category.keys():
-        if key in s1d1:
-            url_week = 'http://list.youku.com/category/show/c_%s_s_1_d_2_p_%d.html?spm=a2h1n.8251845.0.0'
-            url_day = 'http://list.youku.com/category/show/c_%s_s_1_d_1_p_%d.html?spm=a2h1n.8251845.0.0'
-        else:
-            url_week = 'http://list.youku.com/category/video/c_%s_d_2_s_1_p_%d.html?spm=aa2h1n.8251846.0.0'
-            url_day = 'http://list.youku.com/category/video/c_%s_d_1_s_1_p_%d.html?spm=aa2h1n.8251846.0.0'
-
+        url_week, url_day = yield_page(category, other, key)
         with codecs.open(data_path+'/data/%s_per_week_%s.csv' % (key, get_date), 'w', encoding='utf-8') as f:
             f.write(u'#%s类本周观看量记录\n' % key)
             for i in range(30):
-                if key in s1d1:
+                if key in other:
                     title, hits, update_time = get_page(url_week % (category[key], i + 1))
+                    print(key, title)
                 else:
                     title, hits, update_time = get_page_other(url_week % (category[key], i + 1))
+                    print(key, title)
                 f.write('\n'.join([';'.join(item) for item in zip(title, hits, update_time)]) + '\n')
         with codecs.open(data_path+'/data/%s_per_day_%s.csv' % (key, get_date), 'w', encoding='utf-8') as f:
             f.write(u'#%s类当日观看记录\n' % key)
             for i in range(30):
-                if key in s1d1:
+                if key in other:
                     title, hits, update_time = get_page(url_day % (category[key], i + 1))
                 else:
                     title, hits, update_time = get_page_other(url_day % (category[key], i + 1))
